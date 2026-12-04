@@ -5,6 +5,7 @@ import type { User } from 'firebase/auth'
 import DeleteRoomModal from '../components/DeleteRoomModal'
 import EditRoomModal from '../components/EditRoomModal'
 import ParticipantsList from '../components/ParticipantsList'
+import VideoGrid from '../components/VideoGrid'
 import RoomChat from '../components/RoomChat'
 import { useRoomSocket } from '../hooks/useRoomSocket'
 import { useAuth } from '../context/AuthContext'
@@ -272,7 +273,10 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
             <BookOpen size={24} className="shrink-0 text-[#70DCCB]" aria-hidden="true" />
             <h2 id="estudio-titulo" className="text-lg font-bold">Espacio de estudio</h2>
           </section>
+
+          <VideoGrid sesion={sesion} ownerUid={sala.ownerUid} uid={user.uid} />
           <ParticipantsList sesion={sesion} ownerUid={sala.ownerUid} uid={user.uid} />
+          
 
           <footer className="border-t border-white/10 px-4 py-4 text-center">
             <div className="flex flex-wrap items-center justify-center gap-3">
