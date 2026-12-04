@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom'
-import { ArrowLeft, BookOpen, CameraOff, Copy, MessageCircle, MicOff, MonitorUp } from 'lucide-react'
+import { ArrowLeft, BookOpen, Copy, MessageCircle, MonitorUp } from 'lucide-react'
 import type { User } from 'firebase/auth'
 import DeleteRoomModal from '../components/DeleteRoomModal'
 import EditRoomModal from '../components/EditRoomModal'
 import ParticipantsList from '../components/ParticipantsList'
 import VideoGrid from '../components/VideoGrid'
+import MediaControls from '../components/MediaControls'
+import { useLocalMedia } from '../hooks/useLocalMedia'
 import RoomChat from '../components/RoomChat'
 import { useRoomSocket } from '../hooks/useRoomSocket'
 import { useAuth } from '../context/AuthContext'
@@ -154,6 +156,8 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
   const solicitudSala = useRef<AbortController | null>(null)
   const [errorAccesoRest, setErrorAccesoRest] = useState('')
   const denegado = sesion.conexion.estado === 'denied' || Boolean(errorAccesoRest)
+  const media = useLocalMedia(!denegado && sesion.conexion.estado === 'connected')
+  const estadosMedia = new Map([[user.uid, media.estado]])
   const rol = sala.ownerUid === user.uid ? 'Anfitrión' : 'Participante'
 
   useEffect(() => {
@@ -173,6 +177,7 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
   async function salir() {
     if (salidaEnCurso.current) return
     salidaEnCurso.current = true
+    media.detenerTodo()
     await sesion.acciones.current?.salir()
     if (montado.current) navegar('/rooms')
   }
@@ -232,6 +237,7 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
               onResultado={resultado => {
                 if (!montado.current || auth.currentUser !== user) return
                 const mensaje = mensajesEliminacion[resultado]
+                media.detenerTodo()
                 sesion.acciones.current?.invalidarSala(mensaje)
                 setErrorAccesoRest(mensaje)
                 navegar('/rooms', { replace: true, state: { eliminacion: resultado } })
@@ -274,18 +280,13 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
             <h2 id="estudio-titulo" className="text-lg font-bold">Espacio de estudio</h2>
           </section>
 
-          <VideoGrid sesion={sesion} ownerUid={sala.ownerUid} uid={user.uid} />
+          <VideoGrid sesion={sesion} ownerUid={sala.ownerUid} uid={user.uid} estadosMedia={estadosMedia} />
           <ParticipantsList sesion={sesion} ownerUid={sala.ownerUid} uid={user.uid} />
           
 
           <footer className="border-t border-white/10 px-4 py-4 text-center">
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <button type="button" disabled aria-label="Micrófono no disponible" className="rounded-full bg-white/15 p-3">
-                <MicOff size={20} aria-hidden="true" />
-              </button>
-              <button type="button" disabled aria-label="Cámara no disponible" className="rounded-full bg-white/15 p-3">
-                <CameraOff size={20} aria-hidden="true" />
-              </button>
+              <MediaControls media={media} habilitado={sesion.conexion.estado === 'connected'} />
               <button type="button" disabled aria-label="Compartir pantalla no disponible" className="rounded-full bg-white/15 p-3">
                 <MonitorUp size={20} aria-hidden="true" />
               </button>
@@ -300,7 +301,9 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
                 {chatAbierto ? 'Ocultar chat' : 'Mostrar chat'}
               </button>
             </div>
-            <p className="mt-3 text-sm text-teal-100">El micrófono, la cámara y la pantalla compartida estarán disponibles más adelante.</p>
+            {media.error && <p role="alert" className="mt-3 text-sm text-amber-200">{media.error}</p>}
+            <p role="status" className="mt-2 text-sm text-teal-100">{media.cargando ? 'Solicitando permiso para el dispositivo…' : ''}</p>
+            <p className="mt-3 text-sm text-teal-100">La cámara y el micrófono funcionan localmente. La comunicación con otros participantes y la pantalla compartida estarán disponibles más adelante.</p>
           </footer>
         </div>
 
