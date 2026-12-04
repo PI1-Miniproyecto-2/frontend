@@ -21,7 +21,7 @@ import {
   PATRON_CODIGO_SALA,
   type Sala,
 } from '../services/RoomsService'
-
+import { useWebRTC } from '../hooks/useWebRTC'
 type EstadoSala =
   | { tipo: 'cargando' }
   | { tipo: 'error'; mensaje: string; reintentar: boolean }
@@ -158,6 +158,12 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
   const denegado = sesion.conexion.estado === 'denied' || Boolean(errorAccesoRest)
   const media = useLocalMedia(!denegado && sesion.conexion.estado === 'connected')
   const estadosMedia = new Map([[user.uid, media.estado]])
+  const webrtc = useWebRTC({
+    socket: sesion.socket,
+    roomId: sala.roomId,
+    habilitado: !denegado && sesion.conexion.estado === 'connected',
+    media: media.estado,
+  })
   const rol = sala.ownerUid === user.uid ? 'Anfitrión' : 'Participante'
 
   useEffect(() => {
@@ -178,6 +184,7 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
     if (salidaEnCurso.current) return
     salidaEnCurso.current = true
     media.detenerTodo()
+    webrtc.detener()
     await sesion.acciones.current?.salir()
     if (montado.current) navegar('/rooms')
   }
@@ -238,6 +245,7 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
                 if (!montado.current || auth.currentUser !== user) return
                 const mensaje = mensajesEliminacion[resultado]
                 media.detenerTodo()
+                webrtc.detener()
                 sesion.acciones.current?.invalidarSala(mensaje)
                 setErrorAccesoRest(mensaje)
                 navegar('/rooms', { replace: true, state: { eliminacion: resultado } })
@@ -280,7 +288,13 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
             <h2 id="estudio-titulo" className="text-lg font-bold">Espacio de estudio</h2>
           </section>
 
-          <VideoGrid sesion={sesion} ownerUid={sala.ownerUid} uid={user.uid} estadosMedia={estadosMedia} />
+          <VideoGrid
+            sesion={sesion}
+            ownerUid={sala.ownerUid}
+            uid={user.uid}
+            estadosMedia={estadosMedia}
+            participantesRemotos={webrtc.participantes}
+          />
           <ParticipantsList sesion={sesion} ownerUid={sala.ownerUid} uid={user.uid} />
           
 
@@ -303,7 +317,18 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
             </div>
             {media.error && <p role="alert" className="mt-3 text-sm text-amber-200">{media.error}</p>}
             <p role="status" className="mt-2 text-sm text-teal-100">{media.cargando ? 'Solicitando permiso para el dispositivo…' : ''}</p>
-            <p className="mt-3 text-sm text-teal-100">La cámara y el micrófono funcionan localmente. La comunicación con otros participantes y la pantalla compartida estarán disponibles más adelante.</p>
+            <p role="status" className="mt-3 text-sm text-teal-100">
+              {webrtc.estado === 'connecting'
+                ? 'Conectando servicio de audio y video…'
+                : webrtc.estado === 'connected'
+                  ? 'Servicio de señalización multimedia conectado.'
+                  : 'Servicio multimedia no disponible.'}
+            </p>
+            {webrtc.error && (
+              <p role="alert" className="mt-2 text-sm text-amber-200">
+                {webrtc.error}
+              </p>
+            )}
           </footer>
         </div>
 

@@ -12,6 +12,12 @@ import {
   codigoRealtime, erroresRealtime, esDeSala, esMensaje, esObjeto, LIMITE_MENSAJE,
   type CodigoRealtime, type Message,
 } from '../types/realtime'
+import type { Socket } from 'socket.io-client'
+
+import type {
+  EventosCliente,
+  EventosServidor,
+} from '../types/realtime'
 
 type EstadoConexion = 'connecting' | 'connected' | 'lost' | 'reconnecting' | 'failed' | 'denied' | 'leaving'
 const estadoInicial = { estado: 'connecting', texto: 'Conectando con la sala…' } as const
@@ -43,6 +49,9 @@ export function useRoomSocket(roomId: string, user: User) {
   const [nombre, setNombre] = useState<string>()
   const [puedeReintentar, setPuedeReintentar] = useState(false)
   const acciones = useRef<Acciones | null>(null)
+  const [socket, setSocket] = useState<
+  Socket<EventosServidor, EventosCliente> | null
+>(null)
 
   useEffect(() => {
     if (!urlRealtime || auth.currentUser !== user) return
@@ -50,13 +59,27 @@ export function useRoomSocket(roomId: string, user: User) {
       setConexion, setPresencia, setMensajes, setDirectorio, setAviso, setNombre, setPuedeReintentar, setHistorial, setMensajeEnVivo,
     })
     acciones.current = sesion.acciones
+    setSocket(sesion.canal)
     return () => {
       acciones.current = null
+      setSocket(null) 
       sesion.cerrar()
     }
   }, [roomId, user])
 
-  return { conexion, presencia, mensajes, historial, mensajeEnVivo, directorio, nombre, aviso, puedeReintentar, acciones }
+return {
+  conexion,
+  presencia,
+  mensajes,
+  historial,
+  mensajeEnVivo,
+  directorio,
+  nombre,
+  aviso,
+  puedeReintentar,
+  acciones,
+  socket,
+}
 }
 
 type Actualizaciones = {
@@ -505,7 +528,7 @@ function iniciarSesionSala(roomId: string, user: User, url: string, {
   miembros.iniciar()
   canal.connect()
 
-  return { acciones, cerrar }
+  return { acciones, cerrar, canal }
 }
 
 export type SesionSala = ReturnType<typeof useRoomSocket>

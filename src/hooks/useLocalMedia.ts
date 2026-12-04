@@ -93,18 +93,19 @@ export function useLocalMedia(habilitado = true) {
     }
   }, [])
 
-  useEffect(() => {
-    activoRef.current = habilitado
+useEffect(() => {
+  activoRef.current = true
 
-    if (!habilitado) {
-      detenerTodo()
-    }
+  if (!habilitado) {
+    detenerTodo()
+    activoRef.current = false
+  }
 
-    return () => {
-      activoRef.current = false
-      detenerTodo()
-    }
-  }, [habilitado, detenerTodo])
+  return () => {
+    activoRef.current = false
+    detenerTodo()
+  }
+}, [habilitado, detenerTodo])
 
   const alternarDispositivo = useCallback(
     async (dispositivo: Dispositivo) => {

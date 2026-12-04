@@ -1,3 +1,10 @@
+import type {
+  WebRTCRoomPayload,
+  WebRTCDescriptionPayload,
+  WebRTCCandidatePayload,
+  WebRTCMediaStatePayload,
+} from './webrtc'
+
 export interface Message {
   id: string
   roomId: string
@@ -20,7 +27,8 @@ export interface ChatHistoryPage {
 }
 
 export function compararMensajes(a: Message, b: Message) {
-  return Date.parse(a.createdAt) - Date.parse(b.createdAt) || (a.id < b.id ? -1 : Number(a.id > b.id))
+  return Date.parse(a.createdAt) - Date.parse(b.createdAt) ||
+    (a.id < b.id ? -1 : Number(a.id > b.id))
 }
 
 export const LIMITE_MENSAJE = 2000
@@ -39,14 +47,63 @@ export const erroresRealtime = {
 }
 
 export type CodigoRealtime = keyof typeof erroresRealtime
+
 type SalaPayload = { roomId: string }
+
 type Respuesta = (resultado: unknown) => void
 
 export interface EventosCliente {
-  'room:join': (payload: SalaPayload, ack: Respuesta) => void
-  'room:leave': (payload: SalaPayload, ack: Respuesta) => void
-  'chat:history': (payload: ChatHistoryRequest, ack: Respuesta) => void
-  'chat:send': (payload: SalaPayload & { content: string }, ack: Respuesta) => void
+  'room:join': (
+    payload: SalaPayload,
+    ack: Respuesta
+  ) => void
+
+  'room:leave': (
+    payload: SalaPayload,
+    ack: Respuesta
+  ) => void
+
+  'chat:history': (
+    payload: ChatHistoryRequest,
+    ack: Respuesta
+  ) => void
+
+  'chat:send': (
+    payload: SalaPayload & { content: string },
+    ack: Respuesta
+  ) => void
+
+  // Eventos WebRTC
+
+  'webrtc:join': (
+    payload: WebRTCRoomPayload,
+    ack: Respuesta
+  ) => void
+
+  'webrtc:offer': (
+    payload: WebRTCDescriptionPayload,
+    ack?: Respuesta
+  ) => void
+
+  'webrtc:answer': (
+    payload: WebRTCDescriptionPayload,
+    ack?: Respuesta
+  ) => void
+
+  'webrtc:ice-candidate': (
+    payload: WebRTCCandidatePayload,
+    ack?: Respuesta
+  ) => void
+
+  'webrtc:media-state': (
+    payload: WebRTCMediaStatePayload,
+    ack?: Respuesta
+  ) => void
+
+  'webrtc:leave': (
+    payload: WebRTCRoomPayload,
+    ack?: Respuesta
+  ) => void
 }
 
 export interface EventosServidor {
@@ -55,27 +112,56 @@ export interface EventosServidor {
   'room:error': (payload: unknown) => void
   'room:updated': (payload: unknown) => void
   'room:deleted': (payload: unknown) => void
+
+  // Eventos WebRTC
+
+  'webrtc:participants': (payload: unknown) => void
+  'webrtc:participant-joined': (payload: unknown) => void
+  'webrtc:participant-left': (payload: unknown) => void
+  'webrtc:offer': (payload: unknown) => void
+  'webrtc:answer': (payload: unknown) => void
+  'webrtc:ice-candidate': (payload: unknown) => void
+  'webrtc:media-state': (payload: unknown) => void
+  'webrtc:error': (payload: unknown) => void
 }
 
-export function esObjeto(valor: unknown): valor is Record<string, unknown> {
+export function esObjeto(
+  valor: unknown
+): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null
 }
 
-export function esDeSala(valor: unknown, roomId: string): valor is Record<string, unknown> {
+export function esDeSala(
+  valor: unknown,
+  roomId: string
+): valor is Record<string, unknown> {
   return esObjeto(valor) && valor.roomId === roomId
 }
 
-export function esMensaje(valor: unknown, roomId: string): valor is Message {
+export function esMensaje(
+  valor: unknown,
+  roomId: string
+): valor is Message {
   return esDeSala(valor, roomId) &&
-    typeof valor.id === 'string' && Boolean(valor.id.trim()) &&
-    typeof valor.authorUid === 'string' && Boolean(valor.authorUid.trim()) &&
-    typeof valor.content === 'string' && Boolean(valor.content.trim()) &&
+    typeof valor.id === 'string' &&
+    Boolean(valor.id.trim()) &&
+    typeof valor.authorUid === 'string' &&
+    Boolean(valor.authorUid.trim()) &&
+    typeof valor.content === 'string' &&
+    Boolean(valor.content.trim()) &&
     valor.content.length <= LIMITE_MENSAJE &&
-    typeof valor.createdAt === 'string' && Number.isFinite(Date.parse(valor.createdAt))
+    typeof valor.createdAt === 'string' &&
+    Number.isFinite(Date.parse(valor.createdAt))
 }
 
-export function codigoRealtime(valor: unknown): CodigoRealtime {
-  if (esObjeto(valor) && typeof valor.code === 'string' && Object.hasOwn(erroresRealtime, valor.code)) {
+export function codigoRealtime(
+  valor: unknown
+): CodigoRealtime {
+  if (
+    esObjeto(valor) &&
+    typeof valor.code === 'string' &&
+    Object.hasOwn(erroresRealtime, valor.code)
+  ) {
     return valor.code as CodigoRealtime
   }
 

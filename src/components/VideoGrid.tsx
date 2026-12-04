@@ -7,12 +7,14 @@ import type {
   ParticipanteVideo,
 } from '../types/media'
 import VideoTile from './VideoTile'
+import type { ParticipanteRemoto } from '../hooks/useWebRTC'
 
 interface VideoGridProps {
   sesion: SesionSala
   ownerUid: string
   uid: string
   estadosMedia?: ReadonlyMap<string, EstadoMedia>
+  participantesRemotos?: ParticipanteRemoto[]
 }
 
 export default function VideoGrid({
@@ -20,6 +22,7 @@ export default function VideoGrid({
   ownerUid,
   uid,
   estadosMedia,
+  participantesRemotos = [],
 }: VideoGridProps) {
   const { conexion, presencia, directorio } = sesion
 
@@ -31,7 +34,6 @@ export default function VideoGrid({
   const anteriores = useRef<string[] | null>(null)
   const anuncioRef = useRef<HTMLDivElement>(null)
 
-  // Anunciar ingresos y salidas de participantes.
   useEffect(() => {
     if (participantes === null) {
       anteriores.current = null
@@ -73,27 +75,53 @@ export default function VideoGrid({
     }
   }, [participantes, directorio])
 
-  // Construir la lista utilizando los participantes reales.
   const lista: ParticipanteVideo[] =
-    (participantes ?? []).map(persona => {
-      const media = estadosMedia?.get(persona)
+    (participantes ?? []).flatMap(
+      (persona): ParticipanteVideo[] => {
+        const media = estadosMedia?.get(persona)
 
-      return {
-        uid: persona,
-        nombre: nombreMiembro(directorio, persona),
-        avatarId:
-          directorio.miembros.get(persona)?.avatarId ?? '',
-        esPropio: persona === uid,
-        esAnfitrion: persona === ownerUid,
-        camara: media?.camara ?? 'desconocido',
-        microfono: media?.microfono ?? 'desconocido',
-        stream: media?.stream,
-      }
-    })
+        const datos = {
+          uid: persona,
+          nombre: nombreMiembro(directorio, persona),
+          avatarId:
+            directorio.miembros.get(persona)?.avatarId ?? '',
+          esAnfitrion: persona === ownerUid,
+        }
+
+        const remotos = participantesRemotos.filter(
+          remoto => remoto.uid === persona,
+        )
+
+        const tarjetas: ParticipanteVideo[] =
+          remotos.map(remoto => ({
+            ...datos,
+            peerId: remoto.peerId,
+            esPropio: false,
+            camara: remoto.cameraEnabled
+              ? 'activo'
+              : 'apagado',
+            microfono: remoto.micEnabled
+              ? 'activo'
+              : 'apagado',
+            stream: remoto.stream,
+          }))
+
+        if (persona === uid || tarjetas.length === 0) {
+          tarjetas.unshift({
+            ...datos,
+            esPropio: persona === uid,
+            camara: media?.camara ?? 'desconocido',
+            microfono: media?.microfono ?? 'desconocido',
+            stream: media?.stream,
+          })
+        }
+
+        return tarjetas
+      },
+    )
 
   const total = lista.length
 
-  // Distribución adaptable según la cantidad de participantes.
   const columnas =
     total <= 1
       ? 'grid-cols-1'
@@ -142,7 +170,6 @@ export default function VideoGrid({
         </p>
       </header>
 
-      {/* Anuncios accesibles para lectores de pantalla */}
       <div
         ref={anuncioRef}
         className="sr-only"
@@ -150,14 +177,12 @@ export default function VideoGrid({
         aria-atomic="true"
       />
 
-      {/* Estado de carga */}
       {cargando && (
         <div className="rounded-lg bg-[#05272C] p-6 text-center text-sm text-teal-100">
           Estamos preparando la sala. Espera un momento.
         </div>
       )}
 
-      {/* Estado de error y reconexión */}
       {!cargando && participantes === null && (
         <div className="space-y-3 rounded-lg bg-[#05272C] p-4">
           <p
@@ -181,14 +206,12 @@ export default function VideoGrid({
         </div>
       )}
 
-      {/* Estado vacío */}
       {participantes !== null && total === 0 && (
         <div className="rounded-lg bg-[#05272C] p-6 text-center text-sm text-teal-100">
           No hay participantes conectados.
         </div>
       )}
 
-      {/* Usuario solo en la sala */}
       {total === 1 && lista[0]?.esPropio && (
         <p className="mb-3 text-sm text-teal-100">
           Solo tú estás en la sala. Comparte el código
@@ -196,7 +219,6 @@ export default function VideoGrid({
         </p>
       )}
 
-      {/* Error al consultar los perfiles */}
       {directorio.error && (
         <div className="mb-3 text-sm text-amber-200">
           <p role="status">
@@ -217,7 +239,6 @@ export default function VideoGrid({
         </div>
       )}
 
-      {/* Cuadrícula de participantes */}
       {total > 0 && (
         <ul
           aria-label="Participantes de la sala de video"
@@ -225,7 +246,9 @@ export default function VideoGrid({
         >
           {lista.map(participante => (
             <li
-              key={participante.uid}
+              key={participante.peerId
+                ? `peer:${participante.peerId}`
+                : `uid:${participante.uid}`}
               className="min-w-0"
             >
               <VideoTile participante={participante} />
