@@ -875,7 +875,7 @@ export function useWebRTC({
     presentation: habilitado ? presentation : null,
     pantalla: habilitado ? pantalla : null,
     pantallaOcupada,
-    pantallaCompatible: pantallaDisponible && navegadorCompatiblePantalla(),
+    pantallaCompatible: navegadorCompatiblePantalla(),
     compartirPantalla,
     detenerPantalla,
   }
