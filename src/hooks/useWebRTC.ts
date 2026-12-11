@@ -80,7 +80,7 @@ export function useWebRTC({
   const [presentation, setPresentation] = useState<WebRTCPresentation | null>(null)
   const [pantalla, setPantalla] = useState<MediaStream | null>(null)
   const [pantallaOcupada, setPantallaOcupada] = useState(false)
-  const [pantallaDisponible, setPantallaDisponible] = useState(false)
+  const [, setPantallaDisponible] = useState(false)
   const iniciarPantallaRef = useRef<(() => Promise<void>) | null>(null)
   const detenerPantallaRef = useRef<(() => Promise<void>) | null>(null)
   const compartirPantalla = useCallback(() => iniciarPantallaRef.current?.(), [])
