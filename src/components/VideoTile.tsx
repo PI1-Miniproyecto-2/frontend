@@ -73,9 +73,9 @@ export default function VideoTile({
       aria-label={`${nombreVisible}. ${
         esAnfitrion ? 'Anfitrión. ' : ''
       }${textoCamara}. ${textoMicrofono}.`}
-      className="min-w-0 overflow-hidden rounded-xl border border-white/15 bg-[#05272C]"
+      className="flex h-full min-h-[120px] min-w-0 flex-col overflow-hidden rounded-xl border border-white/15 bg-[#05272C] text-white"
     >
-      <div className="relative flex aspect-video items-center justify-center overflow-hidden bg-[#10383E]">
+      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-[#10383E]">
 
         {/* Video o avatar del participante */}
         {mostrarVideo ? (
@@ -92,7 +92,7 @@ export default function VideoTile({
             aria-hidden="true"
             className="flex flex-col items-center gap-2"
           >
-            <div className="grid size-14 place-items-center rounded-full bg-[#DDF7F2] text-xl font-bold text-[#073B43] sm:size-20 sm:text-2xl">
+            <div className="grid size-14 place-items-center rounded-full bg-[#DDF7F2] text-xl font-bold text-[#073B43] sm:size-16 sm:text-xl">
               {avatarId === 'avatar_book' ? (
                 <BookOpen size={30} />
               ) : avatarId === 'avatar_lamp' ? (
@@ -104,7 +104,7 @@ export default function VideoTile({
               )}
             </div>
 
-            <span className="px-2 text-center text-xs text-teal-100">
+            <span className="px-2 text-center text-xs text-[#39766F]">
               {textoCamara}
             </span>
           </div>
@@ -148,16 +148,16 @@ export default function VideoTile({
       </div>
 
       {/* Información del participante */}
-      <div className="space-y-1 p-3">
+      <div className="shrink-0 space-y-0 p-2">
         <p className="wrap-anywhere text-sm font-semibold text-white">
           {nombreVisible}
         </p>
 
-        <p className="text-xs text-teal-100">
+        <p className="text-xs text-[#39766F]">
           {esAnfitrion ? 'Anfitrión' : 'Participante'}
         </p>
 
-        <p className="text-xs text-teal-100">
+        <p className="text-xs text-[#39766F]">
           {textoMicrofono}
         </p>
       </div>

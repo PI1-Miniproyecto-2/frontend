@@ -110,8 +110,8 @@ export default function RoomChat({ sesion, uid, visible }: {
 
   return (
     <section id="chat-sala" aria-labelledby="chat-titulo" hidden={!visible}
-      className="min-w-0 rounded-xl bg-white p-3 text-[#073B43] sm:p-4">
-      <header>
+      className={visible ? "flex min-h-0 min-w-0 flex-col overflow-y-auto rounded-xl bg-white p-3 text-[#073B43]" : "hidden"}>
+      <header className="shrink-0">
         <h2 id="chat-titulo" className="text-lg font-bold">Chat de la sala</h2>
         <p role="status" className="mt-1 text-sm">{conexion.texto}</p>
         {aviso && <p role="alert" className="mt-1 text-sm text-red-800">{aviso}</p>}
@@ -123,7 +123,7 @@ export default function RoomChat({ sesion, uid, visible }: {
         )}
       </header>
 
-      <div className="mt-3 text-sm">
+      <div className="mt-2 shrink-0 text-xs">
         <p role="status" className="empty:sr-only">{estadoHistorial}</p>
         {conectado && (fase === 'errorInicial' || fase === 'incompleto') && (
           <button type="button" onClick={() => {
@@ -153,7 +153,7 @@ export default function RoomChat({ sesion, uid, visible }: {
         )}
       </div>
 
-      <div className="relative mt-3">
+      <div className="relative mt-2 flex min-h-12 flex-1 flex-col">
         <div id="mensajes-sala" ref={lista} role="region" aria-label="Mensajes de la sala" tabIndex={0}
           onScroll={event => {
             const panel = event.currentTarget
@@ -161,7 +161,7 @@ export default function RoomChat({ sesion, uid, visible }: {
             cercaDelFinal.current = panel.scrollHeight - panel.scrollTop - panel.clientHeight <= 64
             if (cercaDelFinal.current) setNuevos(false)
           }}
-          className={`h-[clamp(15rem,46dvh,36rem)] space-y-3 overflow-y-auto [overflow-anchor:none] rounded-lg bg-[#F5F8F8] p-3 ${foco}`}>
+          className={`min-h-0 flex-1 space-y-3 overflow-y-auto [overflow-anchor:none] rounded-lg bg-[#F5F8F8] p-3 ${foco}`}>
           {fase === 'listo' && mensajes.length === 0 && <p className="text-sm">Aún no hay mensajes. ¡Inicia la conversación!</p>}
           {mensajes.map(mensaje => {
             const propio = mensaje.authorUid === uid
@@ -187,8 +187,8 @@ export default function RoomChat({ sesion, uid, visible }: {
         )}
       </div>
 
-      <form className="mt-4 space-y-2" onSubmit={event => void enviar(event)}>
-        <label htmlFor="mensaje-sala" className="block font-semibold">Mensaje</label>
+      <form className="mt-2 shrink-0 space-y-1" onSubmit={event => void enviar(event)}>
+        <label htmlFor="mensaje-sala" className="block text-sm font-semibold">Mensaje</label>
         <textarea id="mensaje-sala" rows={2} value={borrador} onKeyDown={manejarEnter}
           aria-describedby={`ayuda-mensaje longitud-mensaje${error || excedeLimite ? ' error-mensaje' : ''}`}
           aria-invalid={excedeLimite}
@@ -196,7 +196,7 @@ export default function RoomChat({ sesion, uid, visible }: {
             setBorrador(event.target.value)
             if (!ocupado.current) setError('')
           }}
-          className={`block min-h-12 w-full resize-y rounded-lg border border-[#39766F] p-2 ${foco}`} />
+          className={`block min-h-12 w-full resize-none rounded-lg border border-[#39766F] p-2 ${foco}`} />
         <div className="flex flex-wrap justify-between gap-x-3 text-xs">
           <p id="ayuda-mensaje">Enter para enviar · Shift+Enter para salto de línea</p>
           <p id="longitud-mensaje">{longitud} / {LIMITE_MENSAJE}</p>

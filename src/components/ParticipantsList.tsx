@@ -25,15 +25,15 @@ export default function ParticipantsList({ sesion, ownerUid, uid }: {
   return (
     <section aria-labelledby="participantes-titulo" className="rounded-xl bg-[#10383E] p-4">
       <h2 id="participantes-titulo" className="flex items-center gap-2 text-lg font-bold">
-        <Users size={19} className="text-[#70DCCB]" aria-hidden="true" />
+        <Users size={19} className="text-[#047857]" aria-hidden="true" />
         Participantes
       </h2>
-      <p role="status" className="mt-1 text-sm text-teal-100">{resumen}</p>
+      <p role="status" className="mt-1 text-sm text-[#39766F]">{resumen}</p>
       {participantes?.length === 1 && participantes[0] === uid && (
-        <p className="mt-2 text-sm text-teal-100">Solo tú estás en la sala. Comparte el código para invitar a tus compañeros.</p>
+        <p className="mt-2 text-sm text-[#39766F]">Solo tú estás en la sala. Comparte el código para invitar a tus compañeros.</p>
       )}
       {directorio.error && (
-        <div className="mt-2 text-sm text-amber-200">
+        <div className="mt-2 text-smtext-amber-800">
           <p role="status">No pudimos consultar los perfiles de la sala.</p>
           {directorio.puedeReintentar && (
             <button type="button" onClick={() => sesion.acciones.current?.reintentarPerfiles()}
@@ -60,7 +60,7 @@ export default function ParticipantsList({ sesion, ownerUid, uid }: {
                 </span>
                 <div className="min-w-0 flex-1 wrap-anywhere">
                   <p className="font-semibold">{nombre}{participante === uid && ' (Tú)'}</p>
-                  <p className="flex flex-wrap items-center gap-x-2 text-xs text-teal-100">
+                  <p className="flex flex-wrap items-center gap-x-2 text-xs text-[#39766F]">
                     <span className="size-2 rounded-full bg-[#70DCCB]" aria-hidden="true" />
                     Conectado{participante === ownerUid && ' · Anfitrión'}
                   </p>

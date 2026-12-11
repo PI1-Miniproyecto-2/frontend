@@ -127,7 +127,7 @@ function Sidebar() {
               <span className="text-xs md:hidden">Cerrar sesión</span>
             </button>
           </div>
-          <p role="status" className="text-sm text-teal-100">{cerrandoSesion && 'Cerrando sesión...'}</p>
+          <p role="status" className="text-sm text-[#39766F]">{cerrandoSesion && 'Cerrando sesión...'}</p>
           <p role="alert" className="text-sm text-red-200">{errorSesion}</p>
         </div>
       </div>
