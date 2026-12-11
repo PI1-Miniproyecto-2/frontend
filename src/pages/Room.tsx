@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom'
-import { ArrowLeft, Copy, MessageCircle, MonitorUp, Users } from 'lucide-react'
+import { ArrowLeft, Copy, MessageCircle, Users } from 'lucide-react'
 import type { User } from 'firebase/auth'
 import DeleteRoomModal from '../components/DeleteRoomModal'
 import EditRoomModal from '../components/EditRoomModal'
@@ -8,6 +8,8 @@ import ParticipantsList from '../components/ParticipantsList'
 import VideoGrid from '../components/VideoGrid'
 import MediaControls from '../components/MediaControls'
 import { useLocalMedia } from '../hooks/useLocalMedia'
+import { useWebRTC } from '../hooks/useWebRTC'
+import type { EstadoMedia } from '../types/media'
 import RoomChat from '../components/RoomChat'
 import { useRoomSocket } from '../hooks/useRoomSocket'
 import { useAuth } from '../context/AuthContext'
@@ -158,7 +160,23 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
   const [errorAccesoRest, setErrorAccesoRest] = useState('')
   const denegado = sesion.conexion.estado === 'denied' || Boolean(errorAccesoRest)
   const media = useLocalMedia(!denegado && sesion.conexion.estado === 'connected')
-  const estadosMedia = new Map([[user.uid, media.estado]])
+  const webrtc = useWebRTC({
+    socket: sesion.socket,
+    roomId: sala.roomId,
+    habilitado: !denegado && sesion.conexion.estado === 'connected',
+    media: media.estado,
+  })
+  const estadosMedia = new Map<string, EstadoMedia>([[user.uid, media.estado]])
+  for (const remoto of webrtc.participantes) {
+    if (remoto.uid === user.uid) continue
+    estadosMedia.set(remoto.uid, {
+      camara: remoto.cameraEnabled ? 'activo' : 'apagado',
+      microfono: remoto.micEnabled ? 'activo' : 'apagado',
+      stream: remoto.stream,
+    })
+  }
+  const presentando = Boolean(webrtc.presentation &&
+    webrtc.presentation.peerId === sesion.socket?.id)
   const rol = sala.ownerUid === user.uid ? 'Anfitrión' : 'Participante'
 
   useEffect(() => {
@@ -178,6 +196,7 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
   async function salir() {
     if (salidaEnCurso.current) return
     salidaEnCurso.current = true
+    webrtc.detener()
     media.detenerTodo()
     await sesion.acciones.current?.salir()
     if (montado.current) navegar('/rooms')
@@ -238,23 +257,21 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
               onResultado={resultado => {
                 if (!montado.current || auth.currentUser !== user) return
                 const mensaje = mensajesEliminacion[resultado]
+                webrtc.detener()
                 media.detenerTodo()
                 sesion.acciones.current?.invalidarSala(mensaje)
                 setErrorAccesoRest(mensaje)
                 navegar('/rooms', { replace: true, state: { eliminacion: resultado } })
               }} />
           )}
-
-<button
-  type="button"
-  onClick={() => void copiarCodigo(sala.roomId)}
-  title="Copiar código de la sala"
-  className={`inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#39766F] bg-white px-3 py-2 font-medium text-[#073B43] hover:bg-[#DDF7F2] ${focoClaro}`}
->
-  <Copy size={15} aria-hidden="true" />
-  Copiar código
-</button>
-
+          <button
+            type="button"
+            onClick={() => void copiarCodigo(sala.roomId)}
+            className={`inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#39766F] bg-white px-3 py-2 font-medium text-[#073B43] hover:bg-[#DDF7F2] ${focoClaro}`}
+          >
+            <Copy size={15} aria-hidden="true" />
+            Copiar código
+          </button>
         </div>
       </header>
 
@@ -270,7 +287,7 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
 
       <div className={`grid min-h-0 flex-1 gap-2 overflow-hidden p-2 ${chatAbierto ? 'grid-rows-[minmax(0,1fr)_minmax(0,1fr)] md:grid-rows-1 md:grid-cols-[minmax(0,1fr)_clamp(280px,28vw,350px)]' : 'grid-cols-1 grid-rows-1'}`}>
         <div className="flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden">
-          <VideoGrid sesion={sesion} ownerUid={sala.ownerUid} uid={user.uid} estadosMedia={estadosMedia} />
+          <VideoGrid sesion={sesion} ownerUid={sala.ownerUid} uid={user.uid} estadosMedia={estadosMedia} presentation={webrtc.presentation} pantalla={webrtc.pantalla} />
           <div id="participantes-sala" hidden={!participantesAbiertos} className="max-h-[35%] shrink-0 overflow-y-auto">
             <ParticipantsList sesion={sesion} ownerUid={sala.ownerUid} uid={user.uid} />
           </div>
@@ -278,113 +295,46 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
         <RoomChat sesion={sesion} uid={user.uid} visible={chatAbierto} />
       </div>
 
-
       <footer className="shrink-0 border-t border-gray-200 bg-white px-2 py-2 text-center">
         <div className="flex flex-wrap items-center justify-center gap-2">
-
-          {/* Micrófono y cámara */}
           <MediaControls
             media={media}
-            habilitado={sesion.conexion.estado === 'connected'}
+            habilitado={webrtc.estado === 'connected'}
+            compartiendo={presentando}
+            pantallaCompatible={webrtc.pantallaCompatible}
+            pantallaOcupada={webrtc.pantallaOcupada}
+            otroPresentando={Boolean(webrtc.presentation && webrtc.presentation.peerId !== sesion.socket?.id)}
+            onCompartirPantalla={() => void webrtc.compartirPantalla()}
+            onDetenerPantalla={() => void webrtc.detenerPantalla()}
           />
-
-          {/* Compartir pantalla */}
-          <span
-            title="Compartir pantalla aún no disponible"
-            className={`inline-flex rounded-full ${focoClaro}`}
-            tabIndex={0}
-            aria-label="Compartir pantalla aún no disponible"
-          >
-            <button
-              type="button"
-              disabled
-              aria-label="Compartir pantalla no disponible"
-              className="inline-flex min-h-11 min-w-11 cursor-not-allowed items-center justify-center rounded-full bg-[#E2E8E8] p-3 text-[#52696D]"
-            >
-              <MonitorUp size={20} aria-hidden="true" />
-            </button>
-          </span>
-
-          {/* Mostrar u ocultar chat */}
-          <button
-            type="button"
-            onClick={() => setChatAbierto(actual => !actual)}
-            aria-label="Chat"
-            aria-expanded={chatAbierto}
-            aria-controls="chat-sala"
+          <button type="button" onClick={() => setChatAbierto(actual => !actual)}
+            aria-label="Chat" aria-expanded={chatAbierto} aria-controls="chat-sala"
             title={chatAbierto ? 'Ocultar chat' : 'Mostrar chat'}
-            className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full p-3 ${
-              chatAbierto
-                ? 'bg-[#70DCCB] text-[#073B43]'
-                : 'bg-[#10383E] text-white hover:bg-[#19515A]'
-            } ${focoClaro}`}
-          >
+            className={`min-h-11 min-w-11 rounded-full p-3 ${chatAbierto ? 'bg-[#70DCCB] text-[#073B43]' : 'bg-[#10383E] text-white hover:bg-[#19515A]'} ${focoClaro}`}>
             <MessageCircle size={20} aria-hidden="true" />
           </button>
-
-          {/* Mostrar u ocultar participantes */}
-          <button
-            type="button"
-            onClick={() => setParticipantesAbiertos(actual => !actual)}
-            aria-label="Participantes"
-            aria-expanded={participantesAbiertos}
-            aria-controls="participantes-sala"
-            title={
-              participantesAbiertos
-                ? 'Ocultar participantes'
-                : 'Mostrar participantes'
-            }
-            className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full p-3 ${
-              participantesAbiertos
-                ? 'bg-[#70DCCB] text-[#073B43]'
-                : 'bg-[#10383E] text-white hover:bg-[#19515A]'
-            } ${focoClaro}`}
-          >
+          <button type="button" onClick={() => setParticipantesAbiertos(actual => !actual)}
+            aria-label="Participantes" aria-expanded={participantesAbiertos} aria-controls="participantes-sala"
+            title={participantesAbiertos ? 'Ocultar participantes' : 'Mostrar participantes'}
+            className={`min-h-11 min-w-11 rounded-full p-3 ${participantesAbiertos ? 'bg-[#70DCCB] text-[#073B43]' : 'bg-[#10383E] text-white hover:bg-[#19515A]'} ${focoClaro}`}>
             <Users size={20} aria-hidden="true" />
           </button>
-
-          {/* Salir de la sala */}
-          <button
-            type="button"
-            onClick={() => void salir()}
-            disabled={sesion.conexion.estado === 'leaving'}
-            title="Salir de la sala"
-            className={`ml-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-red-800 px-5 py-2 font-semibold text-white hover:bg-red-900 disabled:opacity-50 ${focoClaro}`}
-          >
+          <button type="button" onClick={() => void salir()} disabled={sesion.conexion.estado === 'leaving'}
+            title="Salir de la sala" className={`ml-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-red-800 px-5 py-2 font-semibold text-white hover:bg-red-900 ${focoClaro}`}>
             <ArrowLeft size={18} aria-hidden="true" />
-            {sesion.conexion.estado === 'leaving'
-              ? 'Saliendo…'
-              : 'Salir'}
+            {sesion.conexion.estado === 'leaving' ? 'Saliendo…' : 'Salir'}
           </button>
-
         </div>
-
-        {/* Mensajes de error */}
-        {media.error && (
-          <p
-            role="alert"
-            className="mt-1 max-h-12 overflow-y-auto text-sm text-amber-800"
-          >
-            {media.error}
-          </p>
-        )}
-
-        {/* Estado de los permisos */}
-        <p
-          role="status"
-          className="text-xs text-[#39766F] empty:sr-only"
-        >
-          {media.cargando
-            ? 'Solicitando permiso para el dispositivo…'
-            : ''}
-        </p>
-
-        <p className="mt-1 text-xs text-[#39766F]">
-          Cámara y micrófono disponibles localmente.
-          Comunicación remota y pantalla compartida pendientes.
+        {media.error && <p role="alert" className="mt-1 max-h-12 overflow-y-auto text-sm text-amber-800">{media.error}</p>}
+        <p role="status" className="text-xs text-[#39766F] empty:sr-only">{media.cargando ? 'Solicitando permiso para el dispositivo…' : ''}</p>
+        {webrtc.error && <p role="alert" className="mt-1 text-sm text-red-800">{webrtc.error}</p>}
+        <p role="status" className="mt-1 text-xs text-[#39766F]">
+          {webrtc.pantallaOcupada ? 'Procesando presentación…' :
+            webrtc.estado === 'connecting' ? 'Conectando audio y video…' :
+            webrtc.estado === 'connected' ? 'Audio y video conectados.' :
+            'Comunicación multimedia no disponible. Puedes usar el chat.'}
         </p>
       </footer>
-
     </div>
   )
 }

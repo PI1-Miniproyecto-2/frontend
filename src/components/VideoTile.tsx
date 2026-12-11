@@ -1,3 +1,4 @@
+
 import { useEffect, useRef } from 'react'
 import {
   BookOpen,
@@ -6,15 +7,23 @@ import {
   CameraOff,
   Mic,
   MicOff,
+  MonitorUp,
 } from 'lucide-react'
 import type { ParticipanteVideo } from '../types/media'
 
+interface VideoTileProps {
+  participante: ParticipanteVideo
+  presentando?: boolean
+  ocultarVideo?: boolean
+}
+
 export default function VideoTile({
   participante,
-}: {
-  participante: ParticipanteVideo
-}) {
+  presentando = false,
+  ocultarVideo = false,
+}: VideoTileProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
+  const audioRef = useRef<HTMLAudioElement>(null)
 
   const {
     nombre,
@@ -36,7 +45,9 @@ export default function VideoTile({
       .toUpperCase() || '?'
 
   const mostrarVideo =
-    camara === 'activo' && Boolean(stream)
+    !ocultarVideo &&
+    (camara === 'activo' || presentando) &&
+    Boolean(stream)
 
   const textoCamara =
     camara === 'activo'
@@ -55,7 +66,6 @@ export default function VideoTile({
   const nombreVisible =
     `${nombre}${esPropio ? ' (Tú)' : ''}`
 
-  // Asociar el flujo multimedia al elemento de video.
   useEffect(() => {
     const video = videoRef.current
 
@@ -68,16 +78,43 @@ export default function VideoTile({
     }
   }, [stream, mostrarVideo])
 
+  // El audio remoto continúa aunque la cámara esté apagada.
+  useEffect(() => {
+    const audio = audioRef.current
+
+    if (!audio || esPropio || !stream) return
+
+    audio.srcObject = stream
+
+    void audio.play().catch(() => {
+      // El usuario podrá iniciar la reproducción manualmente.
+    })
+
+    return () => {
+      audio.srcObject = null
+    }
+  }, [stream, esPropio])
+
   return (
     <article
       aria-label={`${nombreVisible}. ${
         esAnfitrion ? 'Anfitrión. ' : ''
-      }${textoCamara}. ${textoMicrofono}.`}
+      }${textoCamara}. ${textoMicrofono}.${
+        presentando ? ' Está presentando.' : ''
+      }`}
       className="flex h-full min-h-[120px] min-w-0 flex-col overflow-hidden rounded-xl border border-white/15 bg-[#05272C] text-white"
     >
+      {!esPropio && (
+        <audio
+          ref={audioRef}
+          autoPlay
+          playsInline
+          muted={microfono === 'apagado'}
+        />
+      )}
+
       <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-[#10383E]">
 
-        {/* Video o avatar del participante */}
         {mostrarVideo ? (
           <video
             ref={videoRef}
@@ -92,7 +129,7 @@ export default function VideoTile({
             aria-hidden="true"
             className="flex flex-col items-center gap-2"
           >
-            <div className="grid size-14 place-items-center rounded-full bg-[#DDF7F2] text-xl font-bold text-[#073B43] sm:size-16 sm:text-xl">
+            <div className="grid size-14 place-items-center rounded-full bg-[#DDF7F2] text-xl font-bold text-[#073B43] sm:size-16">
               {avatarId === 'avatar_book' ? (
                 <BookOpen size={30} />
               ) : avatarId === 'avatar_lamp' ? (
@@ -104,13 +141,14 @@ export default function VideoTile({
               )}
             </div>
 
-            <span className="px-2 text-center text-xs text-[#39766F]">
-              {textoCamara}
+            <span className="px-2 text-center text-xs text-[#BDE7E2]">
+              {presentando
+                ? 'Compartiendo pantalla'
+                : textoCamara}
             </span>
           </div>
         )}
 
-        {/* Indicadores de cámara y micrófono */}
         <div
           aria-hidden="true"
           className="absolute right-2 top-2 flex gap-2"
@@ -145,19 +183,25 @@ export default function VideoTile({
             )}
           </span>
         </div>
+
+        {presentando && (
+          <span className="absolute left-2 top-2 rounded-lg bg-[#047857] p-2 text-white">
+            <MonitorUp size={16} aria-hidden="true" />
+            <span className="sr-only">Presentando</span>
+          </span>
+        )}
       </div>
 
-      {/* Información del participante */}
       <div className="shrink-0 space-y-0 p-2">
         <p className="wrap-anywhere text-sm font-semibold text-white">
           {nombreVisible}
         </p>
 
-        <p className="text-xs text-[#39766F]">
+        <p className="text-xs text-[#BDE7E2]">
           {esAnfitrion ? 'Anfitrión' : 'Participante'}
         </p>
 
-        <p className="text-xs text-[#39766F]">
+        <p className="text-xs text-[#BDE7E2]">
           {textoMicrofono}
         </p>
       </div>
