@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import type { Socket } from 'socket.io-client'
+import type { EventosCliente, EventosServidor } from '../types/realtime'
 import { onIdTokenChanged, type User } from 'firebase/auth'
 import { auth } from '../services/Firebase'
 import { consultarSalaConPlazo, ErrorSala, guardarNombreSala } from '../services/RoomsService'
@@ -43,20 +45,37 @@ export function useRoomSocket(roomId: string, user: User) {
   const [nombre, setNombre] = useState<string>()
   const [puedeReintentar, setPuedeReintentar] = useState(false)
   const acciones = useRef<Acciones | null>(null)
+  const [socket, setSocket] = useState<
+  Socket<EventosServidor, EventosCliente> | null
+>(null)
 
   useEffect(() => {
     if (!urlRealtime || auth.currentUser !== user) return
     const sesion = iniciarSesionSala(roomId, user, urlRealtime, {
       setConexion, setPresencia, setMensajes, setDirectorio, setAviso, setNombre, setPuedeReintentar, setHistorial, setMensajeEnVivo,
     })
-    acciones.current = sesion.acciones
-    return () => {
-      acciones.current = null
-      sesion.cerrar()
-    }
+acciones.current = sesion.acciones
+setSocket(sesion.canal)
+
+return () => {
+  acciones.current = null
+  sesion.cerrar()
+}
   }, [roomId, user])
 
-  return { conexion, presencia, mensajes, historial, mensajeEnVivo, directorio, nombre, aviso, puedeReintentar, acciones }
+  return {
+  conexion,
+  presencia,
+  mensajes,
+  historial,
+  mensajeEnVivo,
+  directorio,
+  nombre,
+  aviso,
+  puedeReintentar,
+  acciones,
+  socket,
+}
 }
 
 type Actualizaciones = {
@@ -505,7 +524,7 @@ function iniciarSesionSala(roomId: string, user: User, url: string, {
   miembros.iniciar()
   canal.connect()
 
-  return { acciones, cerrar }
+  return { acciones, cerrar, canal }
 }
 
 export type SesionSala = ReturnType<typeof useRoomSocket>
