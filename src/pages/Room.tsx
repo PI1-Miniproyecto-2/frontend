@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom'
-import { ArrowLeft, BookOpen, Copy, MessageCircle, MonitorUp } from 'lucide-react'
+import { ArrowLeft, Copy, MessageCircle, MonitorUp, Users } from 'lucide-react'
 import type { User } from 'firebase/auth'
 import DeleteRoomModal from '../components/DeleteRoomModal'
 import EditRoomModal from '../components/EditRoomModal'
@@ -27,7 +27,7 @@ type EstadoSala =
   | { tipo: 'error'; mensaje: string; reintentar: boolean }
   | { tipo: 'lista'; sala: Sala; user: User }
 
-const focoClaro = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#70DCCB]'
+const focoClaro = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857]'
 const volver = 'inline-flex min-h-11 items-center rounded-lg bg-[#047857] px-4 py-2 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857]'
 
 function Room() {
@@ -146,6 +146,7 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
   const sesion = useRoomSocket(sala.roomId, user)
   const navegar = useNavigate()
   const [chatAbierto, setChatAbierto] = useState(true)
+  const [participantesAbiertos, setParticipantesAbiertos] = useState(false)
   const [mensajeCopia, setMensajeCopia] = useState('')
   const [confirmacionEdicion, setConfirmacionEdicion] = useState('')
   const [nombreRest, setNombreRest] = useState<string>()
@@ -202,18 +203,18 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-120px)] flex-col rounded-xl bg-[#062E33] text-white">
-      <header className="flex flex-wrap items-center justify-between gap-3 rounded-t-xl border-b border-white/10 bg-[#05272C] px-4 py-3">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-white text-[#073B43]">
+     <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-gray-200 bg-white px-4 py-3">
         <div className="min-w-0">
           <h1 tabIndex={-1} ref={encabezado} aria-describedby={confirmarIngreso ? 'confirmacion-ingreso' : undefined} className="text-xl font-bold wrap-anywhere">{nombre}</h1>
-          <p className="text-sm text-teal-100 wrap-anywhere">Código: {sala.roomId}</p>
-          <p className="text-sm text-teal-100">{rol}</p>
+          <p className="text-sm text-[#39766F] wrap-anywhere">Código: {sala.roomId}</p>
+          <p className="text-sm text-[#39766F]">{rol}</p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           {sala.ownerUid === user.uid && sesion.conexion.estado !== 'leaving' && (
             <EditRoomModal sala={{ ...sala, name: nombre }} user={user}
-              className={`inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/50 px-3 py-2 hover:bg-white/10 ${focoClaro}`}
+               className={`inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#39766F] bg-white px-3 py-2 font-medium text-[#073B43] hover:bg-[#DDF7F2] ${focoClaro}`}
               onGuardar={async (nuevo, signal) => {
                 setConfirmacionEdicion('')
                 if (sesion.acciones.current) return sesion.acciones.current.editarNombre(nuevo, signal)
@@ -232,7 +233,7 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
           )}
           {sala.ownerUid === user.uid && sesion.conexion.estado !== 'leaving' && (
             <DeleteRoomModal sala={{ ...sala, name: nombre }} user={user}
-              className={`inline-flex min-h-11 items-center gap-2 rounded-lg border border-red-300 px-3 py-2 font-semibold text-red-100 hover:bg-red-900/60 ${focoClaro}`}
+              className={`inline-flex min-h-11 items-center gap-2 rounded-lg border border-red-700 bg-red-50 px-3 py-2 font-semibold text-red-700 hover:bg-red-100 ${focoClaro}`}
               signalSala={() => solicitudSala.current?.signal}
               onResultado={resultado => {
                 if (!montado.current || auth.currentUser !== user) return
@@ -243,28 +244,22 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
                 navegar('/rooms', { replace: true, state: { eliminacion: resultado } })
               }} />
           )}
-          <button
-            type="button"
-            onClick={() => void copiarCodigo(sala.roomId)}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/50 px-3 py-2 hover:bg-white/10 ${focoClaro}`}
-          >
-            <Copy size={15} aria-hidden="true" />
-            Copiar código
-          </button>
-          <button
-            type="button"
-            onClick={() => void salir()}
-            aria-disabled={sesion.conexion.estado === 'leaving'}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-lg bg-red-800 px-3 py-2 font-semibold hover:bg-red-900 ${focoClaro}`}
-          >
-            <ArrowLeft size={17} aria-hidden="true" />
-            {sesion.conexion.estado === 'leaving' ? 'Saliendo de la sala…' : 'Salir de la sala'}
-          </button>
+
+<button
+  type="button"
+  onClick={() => void copiarCodigo(sala.roomId)}
+  title="Copiar código de la sala"
+  className={`inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#39766F] bg-white px-3 py-2 font-medium text-[#073B43] hover:bg-[#DDF7F2] ${focoClaro}`}
+>
+  <Copy size={15} aria-hidden="true" />
+  Copiar código
+</button>
+
         </div>
       </header>
 
-      {!chatAbierto && <p role="status" className="px-4 pt-3 text-sm text-teal-100">{sesion.conexion.texto}</p>}
-      <div className="px-4 text-sm text-teal-100">
+      {!chatAbierto && <p role="status" className="px-4 pt-3 text-sm text-[#39766F]">{sesion.conexion.texto}</p>}
+      <div className="px-4 text-sm text-[#39766F]">
         {confirmarIngreso && <p id="confirmacion-ingreso" className="pt-3">Ingresaste a la sala.</p>}
         <p role="status" className="sr-only">
           {sala.ownerUid !== user.uid && sesion.nombre !== undefined ? `Nombre de la sala: ${nombre}.` : ''}
@@ -273,42 +268,123 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
         <p role="status" className={mensajeCopia ? 'pt-3' : undefined}>{mensajeCopia}</p>
       </div>
 
-      <div className={`grid flex-1 items-start gap-3 p-3 ${chatAbierto ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]' : ''}`}>
-        <div className="min-w-0 space-y-3">
-          <section aria-labelledby="estudio-titulo" className="flex items-center gap-3 rounded-xl bg-[#0A3C3E] p-4">
-            <BookOpen size={24} className="shrink-0 text-[#70DCCB]" aria-hidden="true" />
-            <h2 id="estudio-titulo" className="text-lg font-bold">Espacio de estudio</h2>
-          </section>
-
+      <div className={`grid min-h-0 flex-1 gap-2 overflow-hidden p-2 ${chatAbierto ? 'grid-rows-[minmax(0,1fr)_minmax(0,1fr)] md:grid-rows-1 md:grid-cols-[minmax(0,1fr)_clamp(280px,28vw,350px)]' : 'grid-cols-1 grid-rows-1'}`}>
+        <div className="flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden">
           <VideoGrid sesion={sesion} ownerUid={sala.ownerUid} uid={user.uid} estadosMedia={estadosMedia} />
-          <ParticipantsList sesion={sesion} ownerUid={sala.ownerUid} uid={user.uid} />
-          
-
-          <footer className="border-t border-white/10 px-4 py-4 text-center">
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <MediaControls media={media} habilitado={sesion.conexion.estado === 'connected'} />
-              <button type="button" disabled aria-label="Compartir pantalla no disponible" className="rounded-full bg-white/15 p-3">
-                <MonitorUp size={20} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setChatAbierto(actual => !actual)}
-                aria-expanded={chatAbierto}
-                aria-controls="chat-sala"
-                className={`inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#70DCCB] px-3 py-2 font-semibold text-[#073B43] ${focoClaro}`}
-              >
-                <MessageCircle size={17} aria-hidden="true" />
-                {chatAbierto ? 'Ocultar chat' : 'Mostrar chat'}
-              </button>
-            </div>
-            {media.error && <p role="alert" className="mt-3 text-sm text-amber-200">{media.error}</p>}
-            <p role="status" className="mt-2 text-sm text-teal-100">{media.cargando ? 'Solicitando permiso para el dispositivo…' : ''}</p>
-            <p className="mt-3 text-sm text-teal-100">La cámara y el micrófono funcionan localmente. La comunicación con otros participantes y la pantalla compartida estarán disponibles más adelante.</p>
-          </footer>
+          <div id="participantes-sala" hidden={!participantesAbiertos} className="max-h-[35%] shrink-0 overflow-y-auto">
+            <ParticipantsList sesion={sesion} ownerUid={sala.ownerUid} uid={user.uid} />
+          </div>
         </div>
-
         <RoomChat sesion={sesion} uid={user.uid} visible={chatAbierto} />
       </div>
+
+
+      <footer className="shrink-0 border-t border-gray-200 bg-white px-2 py-2 text-center">
+        <div className="flex flex-wrap items-center justify-center gap-2">
+
+          {/* Micrófono y cámara */}
+          <MediaControls
+            media={media}
+            habilitado={sesion.conexion.estado === 'connected'}
+          />
+
+          {/* Compartir pantalla */}
+          <span
+            title="Compartir pantalla aún no disponible"
+            className={`inline-flex rounded-full ${focoClaro}`}
+            tabIndex={0}
+            aria-label="Compartir pantalla aún no disponible"
+          >
+            <button
+              type="button"
+              disabled
+              aria-label="Compartir pantalla no disponible"
+              className="inline-flex min-h-11 min-w-11 cursor-not-allowed items-center justify-center rounded-full bg-[#E2E8E8] p-3 text-[#52696D]"
+            >
+              <MonitorUp size={20} aria-hidden="true" />
+            </button>
+          </span>
+
+          {/* Mostrar u ocultar chat */}
+          <button
+            type="button"
+            onClick={() => setChatAbierto(actual => !actual)}
+            aria-label="Chat"
+            aria-expanded={chatAbierto}
+            aria-controls="chat-sala"
+            title={chatAbierto ? 'Ocultar chat' : 'Mostrar chat'}
+            className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full p-3 ${
+              chatAbierto
+                ? 'bg-[#70DCCB] text-[#073B43]'
+                : 'bg-[#10383E] text-white hover:bg-[#19515A]'
+            } ${focoClaro}`}
+          >
+            <MessageCircle size={20} aria-hidden="true" />
+          </button>
+
+          {/* Mostrar u ocultar participantes */}
+          <button
+            type="button"
+            onClick={() => setParticipantesAbiertos(actual => !actual)}
+            aria-label="Participantes"
+            aria-expanded={participantesAbiertos}
+            aria-controls="participantes-sala"
+            title={
+              participantesAbiertos
+                ? 'Ocultar participantes'
+                : 'Mostrar participantes'
+            }
+            className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full p-3 ${
+              participantesAbiertos
+                ? 'bg-[#70DCCB] text-[#073B43]'
+                : 'bg-[#10383E] text-white hover:bg-[#19515A]'
+            } ${focoClaro}`}
+          >
+            <Users size={20} aria-hidden="true" />
+          </button>
+
+          {/* Salir de la sala */}
+          <button
+            type="button"
+            onClick={() => void salir()}
+            disabled={sesion.conexion.estado === 'leaving'}
+            title="Salir de la sala"
+            className={`ml-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-red-800 px-5 py-2 font-semibold text-white hover:bg-red-900 disabled:opacity-50 ${focoClaro}`}
+          >
+            <ArrowLeft size={18} aria-hidden="true" />
+            {sesion.conexion.estado === 'leaving'
+              ? 'Saliendo…'
+              : 'Salir'}
+          </button>
+
+        </div>
+
+        {/* Mensajes de error */}
+        {media.error && (
+          <p
+            role="alert"
+            className="mt-1 max-h-12 overflow-y-auto text-sm text-amber-800"
+          >
+            {media.error}
+          </p>
+        )}
+
+        {/* Estado de los permisos */}
+        <p
+          role="status"
+          className="text-xs text-[#39766F] empty:sr-only"
+        >
+          {media.cargando
+            ? 'Solicitando permiso para el dispositivo…'
+            : ''}
+        </p>
+
+        <p className="mt-1 text-xs text-[#39766F]">
+          Cámara y micrófono disponibles localmente.
+          Comunicación remota y pantalla compartida pendientes.
+        </p>
+      </footer>
+
     </div>
   )
 }

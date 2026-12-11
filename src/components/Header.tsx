@@ -12,7 +12,7 @@ function Header() {
           className="text-2xl font-bold tracking-tight"
           aria-label="AulaPro, ir al inicio"
         >
-          Aula<span className="text-[#70DCCB]">Pro</span>
+          Aula<span className="text-[#047857]">Pro</span>
         </Link>
 
         <Navbar />

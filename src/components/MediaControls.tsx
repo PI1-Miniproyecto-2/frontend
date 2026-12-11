@@ -25,7 +25,7 @@ export default function MediaControls({
     !habilitado || media.cargando !== null
 
   const estiloBase =
-    'inline-flex min-h-11 items-center justify-center rounded-full p-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#70DCCB] disabled:cursor-not-allowed disabled:opacity-50'
+    'inline-flex min-h-11 min-w-11 items-center justify-center rounded-full p-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#70DCCB] disabled:cursor-not-allowed disabled:opacity-50'
 
   return (
     <>
@@ -43,7 +43,7 @@ export default function MediaControls({
         className={`${estiloBase} ${
           microfonoActivo
             ? 'bg-[#70DCCB] text-[#073B43]'
-            : 'bg-white/15 text-white hover:bg-white/25'
+            : 'bg-red-800 text-white hover:bg-red-900'
         }`}
       >
         {microfonoActivo ? (
@@ -67,7 +67,7 @@ export default function MediaControls({
         className={`${estiloBase} ${
           camaraActiva
             ? 'bg-[#70DCCB] text-[#073B43]'
-            : 'bg-white/15 text-white hover:bg-white/25'
+            : 'bg-red-800 text-white hover:bg-red-900'
         }`}
       >
         {camaraActiva ? (

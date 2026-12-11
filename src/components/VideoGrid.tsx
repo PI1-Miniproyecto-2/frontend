@@ -112,16 +112,15 @@ export default function VideoGrid({
   return (
     <section
       aria-labelledby="video-grid-titulo"
-      className="min-w-0 rounded-xl bg-[#10383E] p-3 sm:p-4"
-    >
-      <header className="mb-4">
+className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto rounded-xl bg-white text-[#073B43] p-2"    >
+      <header className="mb-2 shrink-0">
         <h2
           id="video-grid-titulo"
           className="flex items-center gap-2 text-lg font-bold"
         >
           <Users
             size={20}
-            className="text-[#70DCCB]"
+            className="text-[#047857]"
             aria-hidden="true"
           />
 
@@ -130,7 +129,7 @@ export default function VideoGrid({
 
         <p
           role="status"
-          className="mt-1 text-sm text-teal-100"
+          className="mt-1 text-sm text-[#39766F]"
         >
           {cargando
             ? 'Cargando participantes…'
@@ -152,7 +151,7 @@ export default function VideoGrid({
 
       {/* Estado de carga */}
       {cargando && (
-        <div className="rounded-lg bg-[#05272C] p-6 text-center text-sm text-teal-100">
+        <div className="rounded-lg bg-[#05272C] p-6 text-center text-sm text-[#39766F]">
           Estamos preparando la sala. Espera un momento.
         </div>
       )}
@@ -162,7 +161,7 @@ export default function VideoGrid({
         <div className="space-y-3 rounded-lg bg-[#05272C] p-4">
           <p
             role="alert"
-            className="text-sm text-amber-200"
+            className="text-sm text-amber-800"
           >
             {conexion.texto}
           </p>
@@ -183,14 +182,14 @@ export default function VideoGrid({
 
       {/* Estado vacío */}
       {participantes !== null && total === 0 && (
-        <div className="rounded-lg bg-[#05272C] p-6 text-center text-sm text-teal-100">
+        <div className="rounded-lg bg-[#05272C] p-6 text-center text-sm text-[#39766F]">
           No hay participantes conectados.
         </div>
       )}
 
       {/* Usuario solo en la sala */}
       {total === 1 && lista[0]?.esPropio && (
-        <p className="mb-3 text-sm text-teal-100">
+        <p className="mb-3 text-sm text-[#39766F]">
           Solo tú estás en la sala. Comparte el código
           para invitar a tus compañeros.
         </p>
@@ -198,7 +197,7 @@ export default function VideoGrid({
 
       {/* Error al consultar los perfiles */}
       {directorio.error && (
-        <div className="mb-3 text-sm text-amber-200">
+        <div className="mb-3 text-sm text-amber-800">
           <p role="status">
             No pudimos consultar algunos perfiles.
           </p>
@@ -221,12 +220,12 @@ export default function VideoGrid({
       {total > 0 && (
         <ul
           aria-label="Participantes de la sala de video"
-          className={`grid gap-3 ${columnas}`}
+          className={`grid min-h-0 flex-1 gap-2 ${columnas} ${total <= 4 ? "auto-rows-fr" : "auto-rows-[minmax(150px,1fr)]"}`}
         >
           {lista.map(participante => (
             <li
               key={participante.uid}
-              className="min-w-0"
+              className="min-h-0 min-w-0"
             >
               <VideoTile participante={participante} />
             </li>
