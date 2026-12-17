@@ -88,6 +88,38 @@ export function incorporarPistaRemota(
   }
 }
 
+interface SesionRemota {
+  uid: string
+  cameraEnabled: boolean
+  micEnabled: boolean
+  conectado?: boolean
+}
+
+// Una cuenta puede tener varias sesiones en la sala (otra pestaña, otro
+// dispositivo o una conexión caída que el servidor aún no retira), pero la
+// interfaz muestra un recuadro por usuario. Se elige la sesión conectada que
+// transmite y, en caso de empate, la más reciente.
+export function elegirSesionPorUsuario<T extends SesionRemota>(
+  sesiones: readonly T[],
+): Map<string, T> {
+  const puntaje = (sesion: T) =>
+    (sesion.conectado ? 4 : 0) +
+    (sesion.cameraEnabled ? 2 : 0) +
+    (sesion.micEnabled ? 1 : 0)
+
+  const elegidas = new Map<string, T>()
+
+  for (const sesion of sesiones) {
+    const actual = elegidas.get(sesion.uid)
+
+    if (!actual || puntaje(sesion) >= puntaje(actual)) {
+      elegidas.set(sesion.uid, sesion)
+    }
+  }
+
+  return elegidas
+}
+
 export function navegadorCompatibleWebRTC(): boolean {
   return typeof RTCPeerConnection !== 'undefined' &&
     typeof MediaStream !== 'undefined'

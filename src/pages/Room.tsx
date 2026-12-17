@@ -14,6 +14,7 @@ import RoomChat from '../components/RoomChat'
 import { useRoomSocket } from '../hooks/useRoomSocket'
 import { useAuth } from '../context/AuthContext'
 import { auth } from '../services/Firebase'
+import { elegirSesionPorUsuario } from '../services/WebRTCService'
 import {
   ErrorSala,
   guardarNombreSala,
@@ -167,7 +168,7 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
     media: media.estado,
   })
   const estadosMedia = new Map<string, EstadoMedia>([[user.uid, media.estado]])
-  for (const remoto of webrtc.participantes) {
+  for (const remoto of elegirSesionPorUsuario(webrtc.participantes).values()) {
     if (remoto.uid === user.uid) continue
     estadosMedia.set(remoto.uid, {
       camara: remoto.cameraEnabled ? 'activo' : 'apagado',
