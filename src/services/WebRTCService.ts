@@ -104,7 +104,7 @@ export async function capturarPantalla(): Promise<MediaStream> {
   }
 
   return navigator.mediaDevices.getDisplayMedia({
-    video: true,
+    video: { width: { ideal: 1280, max: 1280 }, height: { ideal: 720, max: 720 }, frameRate: { ideal: 15, max: 15 } },
     audio: false,
   })
 }

@@ -287,7 +287,7 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
 
       <div className={`grid min-h-0 flex-1 gap-2 overflow-hidden p-2 ${chatAbierto ? 'grid-rows-[minmax(0,1fr)_minmax(0,1fr)] md:grid-rows-1 md:grid-cols-[minmax(0,1fr)_clamp(280px,28vw,350px)]' : 'grid-cols-1 grid-rows-1'}`}>
         <div className="flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden">
-          <VideoGrid sesion={sesion} ownerUid={sala.ownerUid} uid={user.uid} estadosMedia={estadosMedia} presentation={webrtc.presentation} pantalla={webrtc.pantalla} />
+          <VideoGrid sesion={sesion} ownerUid={sala.ownerUid} uid={user.uid} estadosMedia={estadosMedia} presentation={webrtc.presentation} pantalla={webrtc.pantalla} presentacionPropia={presentando} streamPresentador={webrtc.participantes.find(p => p.peerId === webrtc.presentation?.peerId)?.stream} />
           <div id="participantes-sala" hidden={!participantesAbiertos} className="max-h-[35%] shrink-0 overflow-y-auto">
             <ParticipantsList sesion={sesion} ownerUid={sala.ownerUid} uid={user.uid} />
           </div>
@@ -303,6 +303,7 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
             compartiendo={presentando}
             pantallaCompatible={webrtc.pantallaCompatible}
             pantallaOcupada={webrtc.pantallaOcupada}
+            pantallaDisponible={webrtc.pantallaDisponible}
             otroPresentando={Boolean(webrtc.presentation && webrtc.presentation.peerId !== sesion.socket?.id)}
             onCompartirPantalla={() => void webrtc.compartirPantalla()}
             onDetenerPantalla={() => void webrtc.detenerPantalla()}
@@ -327,6 +328,8 @@ function InteriorSala({ sala, user, confirmarIngreso }: {
         </div>
         {media.error && <p role="alert" className="mt-1 max-h-12 overflow-y-auto text-sm text-amber-800">{media.error}</p>}
         <p role="status" className="text-xs text-[#39766F] empty:sr-only">{media.cargando ? 'Solicitando permiso para el dispositivo…' : ''}</p>
+        {!webrtc.pantallaCompatible && <p className="mt-1 text-xs text-[#39766F]">Tu navegador no permite compartir pantalla.</p>}
+        {webrtc.pantallaCompatible && webrtc.estado === 'connected' && !webrtc.pantallaDisponible && <p role="status" className="mt-1 text-xs text-amber-800">El servidor no ha confirmado la disponibilidad de compartir pantalla.</p>}
         {webrtc.error && <p role="alert" className="mt-1 text-sm text-red-800">{webrtc.error}</p>}
         <p role="status" className="mt-1 text-xs text-[#39766F]">
           {webrtc.pantallaOcupada ? 'Procesando presentación…' :
