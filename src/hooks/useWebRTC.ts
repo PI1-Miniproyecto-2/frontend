@@ -22,6 +22,7 @@ import {
 import {
   crearConexionWebRTC,
   actualizarPistasLocales,
+  prepararTransceptoresOferta,
   cerrarConexionWebRTC,
   incorporarPistaRemota,
   navegadorCompatibleWebRTC,
@@ -285,6 +286,8 @@ export function useWebRTC({
           conexion.localDescription
         ) return
 
+        prepararTransceptoresOferta(conexion)
+
         await actualizarPistasLocales(
           conexion,
           mediaRef.current.stream,
@@ -437,6 +440,12 @@ export function useWebRTC({
           await incorporarCandidatos(peer)
 
           if (tipo === 'offer') {
+            for (const transceptor of conexion.getTransceivers()) {
+              if (transceptor.mid !== null && transceptor.direction !== 'stopped') {
+                transceptor.direction = 'sendrecv'
+              }
+            }
+
             await actualizarPistasLocales(
               conexion,
               mediaRef.current.stream,
