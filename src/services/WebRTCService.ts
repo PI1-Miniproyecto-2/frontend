@@ -7,15 +7,17 @@ export function crearConexionWebRTC(
     iceTransportPolicy: 'all',
   })
 
-  conexion.addTransceiver('audio', {
-    direction: 'sendrecv',
-  })
-
-  conexion.addTransceiver('video', {
-    direction: 'sendrecv',
-  })
-
   return conexion
+}
+
+// Solo el lado que crea la oferta reserva las secciones multimedia.
+// El receptor utiliza los transceptores creados por setRemoteDescription.
+export function prepararTransceptoresOferta(conexion: RTCPeerConnection): void {
+  for (const tipo of ['audio', 'video'] as const) {
+    if (!conexion.getTransceivers().some(t => t.receiver.track.kind === tipo)) {
+      conexion.addTransceiver(tipo, { direction: 'sendrecv' })
+    }
+  }
 }
 
 export async function actualizarPistasLocales(
