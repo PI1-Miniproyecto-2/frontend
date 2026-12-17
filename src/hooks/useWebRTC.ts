@@ -34,6 +34,7 @@ type SocketSala = Socket<EventosServidor, EventosCliente>
 
 export interface ParticipanteRemoto extends WebRTCParticipant {
   stream?: MediaStream
+  conectado?: boolean
 }
 
 interface ConexionPeer {
@@ -248,6 +249,17 @@ export function useWebRTC({
       conexion.onconnectionstatechange = () => {
         if (!vigente()) return
 
+        const remoto = remotos.get(peerId)
+
+        if (remoto) {
+          remotos.set(peerId, {
+            ...remoto,
+            conectado: conexion.connectionState === 'connected',
+          })
+
+          publicar()
+        }
+
         if (conexion.connectionState === 'failed') {
           informarError()
         }
@@ -440,6 +452,9 @@ export function useWebRTC({
           await incorporarCandidatos(peer)
 
           if (tipo === 'offer') {
+            // Imprescindible: los transceptores creados por la oferta nacen en
+            // 'recvonly'. Sin este cambio, quien responde recibe audio y video,
+            // pero los suyos nunca llegan al otro participante.
             for (const transceptor of conexion.getTransceivers()) {
               if (transceptor.mid !== null && transceptor.direction !== 'stopped') {
                 transceptor.direction = 'sendrecv'
