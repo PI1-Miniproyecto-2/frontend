@@ -17,6 +17,8 @@ interface VideoGridProps {
   estadosMedia?: ReadonlyMap<string, EstadoMedia>
   presentation?: WebRTCPresentation | null
   pantalla?: MediaStream | null
+  presentacionPropia?: boolean
+  streamPresentador?: MediaStream
 }
 
 function PantallaCompartida({
@@ -67,6 +69,8 @@ export default function VideoGrid({
   estadosMedia,
   presentation,
   pantalla,
+  presentacionPropia = false,
+  streamPresentador,
 }: VideoGridProps) {
   const { conexion, presencia, directorio } = sesion
 
@@ -154,14 +158,9 @@ export default function VideoGrid({
     ? nombreMiembro(directorio, presentation.uid)
     : ''
 
-  const presentacionPropia =
-    Boolean(presentation && pantalla)
-
   const streamPresentacion = presentacionPropia
     ? pantalla
-    : presentation
-      ? estadosMedia?.get(presentation.uid)?.stream
-      : undefined
+    : streamPresentador
 
   return (
     <section

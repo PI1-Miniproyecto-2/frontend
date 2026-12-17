@@ -15,6 +15,7 @@ interface MediaControlsProps {
   compartiendo?: boolean
   pantallaCompatible?: boolean
   pantallaOcupada?: boolean
+  pantallaDisponible?: boolean
   otroPresentando?: boolean
   onCompartirPantalla?: () => void
   onDetenerPantalla?: () => void
@@ -77,6 +78,7 @@ export default function MediaControls({
   compartiendo = false,
   pantallaCompatible = false,
   pantallaOcupada = false,
+  pantallaDisponible = false,
   otroPresentando = false,
   onCompartirPantalla,
   onDetenerPantalla,
@@ -95,6 +97,7 @@ export default function MediaControls({
     pantallaOcupada ||
     (!compartiendo &&
       (!pantallaCompatible ||
+        !pantallaDisponible ||
         otroPresentando ||
         !onCompartirPantalla))
 
@@ -107,7 +110,9 @@ export default function MediaControls({
           ? 'Otro participante está presentando'
           : pantallaOcupada
             ? 'Procesando presentación…'
-            : !habilitado || !onCompartirPantalla
+            : !pantallaDisponible
+              ? 'Esperando confirmación de presentación del servidor'
+              : !habilitado || !onCompartirPantalla
               ? 'Compartir pantalla no disponible'
               : 'Compartir pantalla'
 

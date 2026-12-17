@@ -80,7 +80,7 @@ export function useWebRTC({
   const [presentation, setPresentation] = useState<WebRTCPresentation | null>(null)
   const [pantalla, setPantalla] = useState<MediaStream | null>(null)
   const [pantallaOcupada, setPantallaOcupada] = useState(false)
-  const [, setPantallaDisponible] = useState(false)
+  const [pantallaDisponible, setPantallaDisponible] = useState(false)
   const iniciarPantallaRef = useRef<(() => Promise<void>) | null>(null)
   const detenerPantallaRef = useRef<(() => Promise<void>) | null>(null)
   const compartirPantalla = useCallback(() => iniciarPantallaRef.current?.(), [])
@@ -634,9 +634,17 @@ export function useWebRTC({
     }
 
     async function iniciarPantalla() {
-      if (!vigente() || !unido || !disponible || ocupado || presentacionActual) return
+      if (!vigente() || ocupado) return
       if (!navegadorCompatiblePantalla()) {
         setError('Tu navegador no permite compartir pantalla.')
+        return
+      }
+      if (!unido || !disponible) {
+        setError('El servidor aún no ha confirmado el estado de presentación. Reconecta a la sala.')
+        return
+      }
+      if (presentacionActual) {
+        setError('Ya existe una presentación activa.')
         return
       }
       ocupado = true
@@ -674,12 +682,18 @@ export function useWebRTC({
           autorizada = actual
         }
         if (!vigente() || autorizada?.peerId !== peerIdPropio ||
+           (presentacionActual as WebRTCPresentation | null)?.shareId !== autorizada?.shareId || 
             intento !== intentoPantalla || pista.readyState !== 'live') {
           throw new Error('La presentación se canceló o dejó de estar disponible.')
         }
         pistaPantalla = pista
         await reemplazarVideo()
-        if (!vigente() || intento !== intentoPantalla || pista.readyState !== 'live') {
+        if (
+  !vigente() ||
+  (presentacionActual as WebRTCPresentation | null)?.shareId !== autorizada?.shareId ||
+  intento !== intentoPantalla ||
+  pista.readyState !== 'live'
+) {
           throw new Error('La presentación finalizó.')
         }
         setPantalla(stream)
@@ -694,7 +708,10 @@ export function useWebRTC({
           : e instanceof Error ? e.message : 'No pudimos compartir pantalla.')
       } finally {
         ocupado = false
-        if (vigente()) setPantallaOcupada(false)
+        if (vigente()) {
+          setPantallaOcupada(false)
+          if (pistaPantalla?.readyState === 'ended') void pararPantalla()
+        }
       }
     }
 
@@ -875,6 +892,7 @@ export function useWebRTC({
     presentation: habilitado ? presentation : null,
     pantalla: habilitado ? pantalla : null,
     pantallaOcupada,
+    pantallaDisponible: habilitado && pantallaDisponible,
     pantallaCompatible: navegadorCompatiblePantalla(),
     compartirPantalla,
     detenerPantalla,
